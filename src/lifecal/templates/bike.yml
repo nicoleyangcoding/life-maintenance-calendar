@@ -1,0 +1,30 @@
+# Bike template. Ride more or in the wet, and you'll want shorter intervals.
+
+calendar:
+  name: Bike
+  remind: 1 week before
+
+tasks:
+  - name: Clean and lube the chain
+    every: 1 month
+    start: 2027-01-10
+    remind: same day
+  - name: Check tire wear and pressure
+    every: 1 month
+    start: 2027-01-10
+    remind: same day
+  - name: Check brake pads
+    every: 3 months
+    start: 2027-02-01
+  - name: Measure chain stretch
+    every: 6 months
+    start: 2027-03-01
+    notes: A chain checker tool takes a few seconds. A worn chain wears out the cassette too.
+  - name: Full tune-up
+    every: 1 year
+    start: 2027-04-01
+    remind: 3 weeks before
+  - name: Replace helmet
+    every: 5 years
+    start: 2031-04-01
+    notes: Replace it sooner after any crash, even if it looks fine.

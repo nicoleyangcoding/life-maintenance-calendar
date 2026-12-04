@@ -1,0 +1,33 @@
+# Small business template. Deadlines depend on where you're registered; check
+# with your local authority or accountant and replace these example dates.
+
+calendar:
+  name: Business
+  remind: 1 month before
+
+tasks:
+  - name: Quarterly estimated tax payment
+    every: 3 months
+    start: 2027-01-15
+    remind: 2 weeks before
+  - name: Annual report or registration renewal
+    every: 1 year
+    start: 2027-04-01
+  - name: Renew business license
+    every: 1 year
+    start: 2027-06-30
+  - name: Renew business insurance
+    every: 1 year
+    start: 2027-03-01
+  - name: Renew domain name
+    every: 1 year
+    start: 2027-08-12
+    remind: 6 weeks before
+  - name: Review software subscriptions
+    every: 6 months
+    start: 2027-01-15
+    remind: 1 week before
+  - name: Back up business records
+    every: 1 month
+    start: 2027-01-05
+    remind: same day

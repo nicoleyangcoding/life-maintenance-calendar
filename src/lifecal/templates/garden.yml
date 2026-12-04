@@ -1,0 +1,34 @@
+# Garden template. Seasons vary by region; move the dates to suit your climate.
+
+calendar:
+  name: Garden
+  remind: 1 week before
+
+tasks:
+  - name: Fertilize lawn and beds
+    every: 3 months
+    start: 2027-03-15
+  - name: Sharpen mower blade
+    every: 1 year
+    start: 2027-03-01
+  - name: Service lawn mower
+    every: 1 year
+    start: 2027-02-15
+    notes: Oil, air filter and spark plug for gas mowers.
+  - name: Start seeds indoors
+    every: 1 year
+    start: 2027-02-20
+    remind: 2 weeks before
+  - name: Mulch beds
+    every: 1 year
+    start: 2027-04-20
+  - name: Prune shrubs and trees
+    every: 1 year
+    start: 2027-02-01
+  - name: Turn on outdoor water
+    every: 1 year
+    start: 2027-04-01
+  - name: Drain hoses and shut off outdoor taps
+    every: 1 year
+    start: 2027-10-25
+    remind: 2 weeks before

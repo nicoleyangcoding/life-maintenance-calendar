@@ -60,16 +60,19 @@ Each task uses either `every` + `start`, or `due`. If something is off, `lifecal
 
 `lifecal init --list` shows them all:
 
-| Template      | Includes                                                       |
-| ------------- | -------------------------------------------------------------- |
-| `starter`     | Two examples to edit (the default)                             |
-| `homeowner`   | Filters, alarms, gutters, water heater, dryer vent, furnace    |
-| `renter`      | Alarms, range hood filter, insurance, lease renewal            |
-| `car-owner`   | Oil, tires, wipers, registration, insurance                    |
-| `pet-owner`   | Monthly treatments, vet checkups, license renewal              |
-| `travel-docs` | Passport, driver's license, trusted traveler, travel insurance |
+| Template         | Includes                                                       |
+| ---------------- | -------------------------------------------------------------- |
+| `starter`        | Two examples to edit (the default)                             |
+| `homeowner`      | Filters, alarms, gutters, water heater, dryer vent, furnace    |
+| `renter`         | Alarms, range hood filter, insurance, lease renewal            |
+| `car-owner`      | Oil, tires, wipers, registration, insurance                    |
+| `pet-owner`      | Monthly treatments, vet checkups, license renewal              |
+| `travel-docs`    | Passport, driver's license, trusted traveler, travel insurance |
+| `bike`           | Chain, tires, brake pads, tune-up, helmet                      |
+| `garden`         | Fertilizer, mower service, seeds, pruning, outdoor taps        |
+| `small-business` | Estimated taxes, annual report, license, insurance, domain     |
 
-Templates are general starting points, not professional advice. Where your manufacturer, vet or local authority sets a different schedule, follow theirs.
+Templates are general starting points, not professional advice. Where your manufacturer, vet, accountant or local authority sets a different schedule, follow theirs.
 
 ## Commands
 

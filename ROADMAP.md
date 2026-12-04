@@ -10,7 +10,7 @@ Small, focused releases. Ideas and votes are welcome in [issues](https://github.
 ## 0.3
 - [ ] `lifecal add`: add a task interactively, without editing YAML
 - [x] Warn about tasks whose `due` date has already passed
-- [ ] Templates: `bike`, `garden`, `small-business` (license and filing renewals)
+- [x] Templates: `bike`, `garden`, `small-business` (license and filing renewals)
 
 ## Later
 - [x] Combine several task files into one calendar (`lifecal build home.yml car.yml`)

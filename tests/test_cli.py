@@ -14,6 +14,15 @@ def test_every_template_is_valid(tmp_path: Path):
         assert load(out).tasks
 
 
+def test_templates_load_without_warnings(tmp_path: Path, capsys):
+    for name in ("bike", "garden", "small-business"):
+        out = tmp_path / f"{name}.yml"
+        assert main(["init", name, "-o", str(out)]) == 0
+        capsys.readouterr()
+        assert main(["check", str(out)]) == 0
+        assert "warning" not in capsys.readouterr().err.lower()
+
+
 def test_init_build_upcoming_check(tmp_path: Path, capsys):
     life = tmp_path / "life.yml"
     assert main(["init", "-o", str(life)]) == 0
