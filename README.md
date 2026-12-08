@@ -71,8 +71,9 @@ Each task uses either `every` + `start`, or `due`. If something is off, `lifecal
 | `bike`           | Chain, tires, brake pads, tune-up, helmet                      |
 | `garden`         | Fertilizer, mower service, seeds, pruning, outdoor taps        |
 | `small-business` | Estimated taxes, annual report, license, insurance, domain     |
+| `new-baby`       | Well-child visits, dental checkups, car seat fit and expiry    |
 
-Templates are general starting points, not professional advice. Where your manufacturer, vet, accountant or local authority sets a different schedule, follow theirs.
+Templates are general starting points, not professional advice. Where your manufacturer, pediatrician, vet, accountant or local authority sets a different schedule, follow theirs.
 
 ## Commands
 

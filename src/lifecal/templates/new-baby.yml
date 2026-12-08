@@ -1,0 +1,46 @@
+# New baby template. Dates assume a birthday of 2027-01-10; move each start to
+# match yours. Your pediatrician sets the real visit and vaccine schedule.
+
+calendar:
+  name: Baby
+  remind: 1 week before
+
+tasks:
+  - name: Well-child visit (2, 4 and 6 months)
+    every: 2 months
+    start: 2027-03-10
+    until: 2027-07-10
+    remind: 2 weeks before
+    notes: Vaccines are usually given at these visits. Bring the immunization record.
+  - name: Well-child visit (9, 12, 15 and 18 months)
+    every: 3 months
+    start: 2027-10-10
+    until: 2028-07-10
+    remind: 2 weeks before
+  - name: Well-child visit (2 and 2.5 years)
+    every: 6 months
+    start: 2029-01-10
+    until: 2029-07-10
+    remind: 2 weeks before
+  - name: Yearly checkup
+    every: 1 year
+    start: 2030-01-10
+    remind: 3 weeks before
+  - name: Dental checkup
+    every: 6 months
+    start: 2028-01-10
+    remind: 3 weeks before
+    notes: The first dental visit is usually recommended by the first birthday.
+  - name: Check car seat fit and harness height
+    every: 3 months
+    start: 2027-04-10
+    remind: same day
+    notes: Move the harness straps up as your baby grows, and check the seat's height and weight limits.
+  - name: Car seat expires
+    due: 2033-01-10
+    remind: 2 months before
+    notes: Replace with the date printed on the seat's label. Replace it after any moderate or severe crash.
+  - name: Walk through childproofing
+    every: 6 months
+    start: 2027-06-10
+    notes: Outlet covers, cabinet latches, stair gates, furniture anchors, cords and small objects.

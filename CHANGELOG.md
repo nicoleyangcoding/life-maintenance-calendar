@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-08
+
+### Added
+- Template: `new-baby` (well-child visits through age 2.5 then yearly checkups, dental checkups, car seat fit checks and expiry, childproofing walk-throughs).
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
