@@ -1,4 +1,4 @@
-"""Command-line interface: lifecal init | build | upcoming | check."""
+"""Command-line interface: lifecal init | build | upcoming | done | check."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-from . import __version__, ics, model, schedule
+from . import __version__, edit, ics, model, schedule
 
 DEFAULT_FILE = "life.yml"
 
@@ -21,6 +21,13 @@ def template_names() -> list[str]:
 
 def read_template(name: str) -> str:
     return (resources.files("lifecal") / "templates" / f"{name}.yml").read_text(encoding="utf-8")
+
+
+def _date(value: str) -> dt.date:
+    try:
+        return model.parse_date(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
 
 
 def _load(paths: list[str], name: str | None = None) -> model.Calendar:
@@ -97,6 +104,42 @@ def cmd_upcoming(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_done(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    cal = model.load(path)
+    index = edit.find_task(cal, args.task)
+    task = cal.tasks[index]
+    today = dt.date.today()
+    done = args.on or today
+    if done > today:
+        print(f"{done.isoformat()} is in the future. Use --on with the day you did it.", file=sys.stderr)
+        return 2
+    if not args.next and not task.repeats:
+        print(
+            f"'{task.name}' only happens once. Give its new date with --next YYYY-MM-DD, "
+            f"or remove it from {path}.",
+            file=sys.stderr,
+        )
+        return 1
+    upcoming = args.next or edit.next_date(task, done)
+    if upcoming <= done:
+        print(f"--next must be later than {done.isoformat()}.", file=sys.stderr)
+        return 2
+    if task.until and upcoming > task.until:
+        print(
+            f"'{task.name}' ends on {task.until.isoformat()}, before its next date "
+            f"({upcoming.isoformat()}). Remove it from {path}, or change 'until'.",
+            file=sys.stderr,
+        )
+        return 1
+    # Bytes keep the file's own line endings.
+    text = path.read_bytes().decode("utf-8")
+    path.write_bytes(edit.mark_done(text, cal, index, done, upcoming).encode("utf-8"))
+    print(f"{task.name}: done {done.isoformat()}, next due {upcoming.isoformat()}")
+    print("Run lifecal build to update your calendar.")
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     cal = _load(args.files)
     repeating = sum(task.repeats for task in cal.tasks)
@@ -142,6 +185,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--days", type=int, default=90, help="how far ahead to look (default: 90)")
     p.add_argument("--format", choices=("text", "json"), default="text", help="output format (default: text)")
     p.set_defaults(func=cmd_upcoming)
+
+    p = sub.add_parser("done", help="record that you did a task and move its next date forward")
+    p.add_argument("task", help="task name, or any part of it that matches only one task")
+    p.add_argument("file", nargs="?", default=DEFAULT_FILE, help=f"task file (default: {DEFAULT_FILE})")
+    p.add_argument("--on", type=_date, metavar="DATE", help="day you did it (default: today)")
+    p.add_argument("--next", type=_date, metavar="DATE", help="next date (default: one interval after)")
+    p.set_defaults(func=cmd_done)
 
     p = sub.add_parser("check", help="validate a task file")
     p.add_argument(

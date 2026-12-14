@@ -44,15 +44,16 @@ tasks:
     notes: Many countries require 6 months of validity to enter.
 ```
 
-| Field    | Use it for                                                                 |
-| -------- | -------------------------------------------------------------------------- |
-| `name`   | What shows on the calendar. Required.                                      |
-| `every`  | A repeat interval: `2 weeks`, `3 months`, `1 year`, `monthly`, `yearly`.   |
-| `start`  | First date for a repeating task (`YYYY-MM-DD`).                            |
-| `until`  | Optional last date for a repeating task.                                   |
-| `due`    | A single date, for things that happen once.                                |
-| `remind` | `3 days before`, `2 weeks before`, `same day`, or `none`. Default: 1 week. |
-| `notes`  | Optional details shown in the event.                                       |
+| Field       | Use it for                                                                 |
+| ----------- | -------------------------------------------------------------------------- |
+| `name`      | What shows on the calendar. Required.                                      |
+| `every`     | A repeat interval: `2 weeks`, `3 months`, `1 year`, `monthly`, `yearly`.   |
+| `start`     | First date for a repeating task (`YYYY-MM-DD`).                            |
+| `until`     | Optional last date for a repeating task.                                   |
+| `due`       | A single date, for things that happen once.                                |
+| `remind`    | `3 days before`, `2 weeks before`, `same day`, or `none`. Default: 1 week. |
+| `notes`     | Optional details shown in the event.                                       |
+| `last_done` | Set by `lifecal done`, and shown in the event.                             |
 
 Each task uses either `every` + `start`, or `due`. If something is off, `lifecal check` tells you exactly what to fix. It also warns about one-off tasks whose `due` date has already passed, so a renewal you forgot to update doesn't quietly drop off your calendar.
 
@@ -84,9 +85,25 @@ Templates are general starting points, not professional advice. Where your manuf
 | `lifecal build home.yml car.yml` | Combine several task files into one calendar      |
 | `lifecal upcoming [--days N]`    | List what's due in the next N days (default 90)   |
 | `lifecal upcoming --format json` | The same list as JSON, for scripts and dashboards |
+| `lifecal done "<task>" [file]`   | Record that you did a task and move its date      |
 | `lifecal check [file]`           | Validate the file and explain any problems        |
 
 Every command reads `life.yml` in the current folder unless you pass other files.
+
+## Mark a task done
+
+Chores slip. When you get to one, tell `lifecal` and the next date is counted from the day you did it:
+
+```
+$ lifecal done "air filter"
+Replace HVAC air filter: done 2026-12-14, next due 2027-03-14
+Run lifecal build to update your calendar.
+```
+
+Any part of the name works, as long as it matches one task. This changes `start` in your task file and adds a `last_done` date; comments and layout stay as they are.
+
+- `--on 2026-12-10` if you did it earlier.
+- `--next 2027-06-30` to choose the next date yourself. Use it for fixed deadlines like a car registration, and for one-off `due` tasks like a renewed passport.
 
 ## Several task files
 

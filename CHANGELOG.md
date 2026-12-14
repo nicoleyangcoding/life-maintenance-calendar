@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-14
+
+### Added
+- `lifecal done "<task>"` records when you did a task and moves its next date forward, editing the task file in place and keeping comments and layout. `--on` sets the day you did it and `--next` picks the next date.
+- Optional `last_done` field on tasks, shown in the calendar event.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

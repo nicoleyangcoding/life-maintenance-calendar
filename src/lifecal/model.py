@@ -51,6 +51,7 @@ class Task:
     until: dt.date | None = None
     remind_days: int | None = DEFAULT_REMIND_DAYS
     notes: str = ""
+    last_done: dt.date | None = None
 
     @property
     def repeats(self) -> bool:
@@ -154,7 +155,7 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
             warnings.append(f"{label}: another task has the same name")
         seen.add(name.lower())
 
-        unknown = set(raw) - {"name", "every", "start", "due", "until", "remind", "notes"}
+        unknown = set(raw) - {"name", "every", "start", "due", "until", "remind", "notes", "last_done"}
         if unknown:
             problems.append(f"{label}: unknown field(s) {', '.join(sorted(unknown))}")
 
@@ -166,6 +167,7 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
         try:
             remind = parse_remind(raw["remind"]) if "remind" in raw else default_remind
             notes = str(raw.get("notes") or "").strip()
+            last_done = parse_date(raw["last_done"]) if raw.get("last_done") is not None else None
             if has_due:
                 if "start" in raw or "until" in raw:
                     problems.append(f"{label}: 'start' and 'until' only apply to repeating tasks")
@@ -176,7 +178,7 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
                         f"{label}: due {due.isoformat()} has already passed. "
                         "Set a new date, or remove the task if it's done."
                     )
-                tasks.append(Task(name, due, remind_days=remind, notes=notes))
+                tasks.append(Task(name, due, remind_days=remind, notes=notes, last_done=last_done))
                 continue
 
             if "start" not in raw:
@@ -195,7 +197,7 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
                 )
             elif every.unit == "year" and (start.month, start.day) == (2, 29):
                 warnings.append(f"{label}: starts on Feb 29, so it only appears in leap years")
-            tasks.append(Task(name, start, every, until, remind, notes))
+            tasks.append(Task(name, start, every, until, remind, notes, last_done))
         except ValueError as exc:
             problems.append(f"{label}: {exc}")
 

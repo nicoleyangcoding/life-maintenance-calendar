@@ -64,9 +64,12 @@ def event_lines(task: Task) -> list[str]:
         if task.until:
             rule += f";UNTIL={_date(task.until)}"
         lines.append(rule)
-    description = task.notes
+    facts = []
     if task.every:
-        description = f"Repeats every {task.every}." + (f"\n\n{task.notes}" if task.notes else "")
+        facts.append(f"Repeats every {task.every}.")
+    if task.last_done:
+        facts.append(f"Last done {task.last_done.isoformat()}.")
+    description = "\n\n".join(part for part in (" ".join(facts), task.notes) if part)
     if description:
         lines.append(f"DESCRIPTION:{escape(description)}")
     if task.remind_days is not None:
