@@ -44,6 +44,20 @@ def _date(day: dt.date) -> str:
     return day.strftime("%Y%m%d")
 
 
+def trigger(task: Task) -> str:
+    """Alarm offset from the start of the all-day event (local midnight)."""
+    if task.remind_at is None:
+        return f"TRIGGER:-P{task.remind_days}D" if task.remind_days else "TRIGGER:PT9H"
+    minutes = task.remind_at.hour * 60 + task.remind_at.minute - task.remind_days * 24 * 60
+    sign, minutes = ("-" if minutes < 0 else ""), abs(minutes)
+    days, rest = divmod(minutes, 24 * 60)
+    hours, mins = divmod(rest, 60)
+    clock = ("T" if hours or mins else "") + (f"{hours}H" if hours else "") + (f"{mins}M" if mins else "")
+    if not days and not clock:
+        clock = "T0M"
+    return f"TRIGGER:{sign}P{f'{days}D' if days else ''}{clock}"
+
+
 def uid(task: Task) -> str:
     key = f"{task.name}|{task.start.isoformat()}".encode()
     return f"{hashlib.sha1(key).hexdigest()[:16]}@lifecal"
@@ -77,7 +91,7 @@ def event_lines(task: Task) -> list[str]:
             "BEGIN:VALARM",
             "ACTION:DISPLAY",
             f"DESCRIPTION:{escape(task.name)}",
-            f"TRIGGER:-P{task.remind_days}D" if task.remind_days else "TRIGGER:PT9H",
+            trigger(task),
             "END:VALARM",
         ]
     lines.append("END:VEVENT")

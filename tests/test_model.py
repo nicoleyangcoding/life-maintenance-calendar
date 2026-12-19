@@ -1,8 +1,9 @@
 import datetime as dt
 
 import pytest
+import yaml
 
-from lifecal.model import ConfigError, Interval, parse, parse_interval, parse_remind
+from lifecal.model import ConfigError, Interval, parse, parse_interval, parse_remind, parse_time
 
 
 def test_parse_interval():
@@ -24,6 +25,53 @@ def test_parse_remind():
     assert parse_remind(False) is None
     with pytest.raises(ValueError):
         parse_remind("soonish")
+
+
+def test_parse_time():
+    assert parse_time("09:00") == dt.time(9, 0)
+    assert parse_time("18:30") == dt.time(18, 30)
+    assert parse_time("9am") == dt.time(9, 0)
+    assert parse_time("12am") == dt.time(0, 0)
+    assert parse_time("12:15 PM") == dt.time(12, 15)
+    assert parse_time("6:45pm") == dt.time(18, 45)
+    for bad in ("9", "25:00", "9:75", "13pm", "noon", 2000, True):
+        with pytest.raises(ValueError):
+            parse_time(bad)
+
+
+def test_parse_time_unquoted_yaml():
+    data = yaml.safe_load("a: 9:00\nb: 21:30\nc: '7:05'")
+    assert parse_time(data["a"]) == dt.time(9, 0)
+    assert parse_time(data["b"]) == dt.time(21, 30)
+    assert parse_time(data["c"]) == dt.time(7, 5)
+
+
+def test_remind_at_default_and_override():
+    cal = parse(
+        {
+            "calendar": {"remind_at": "08:00"},
+            "tasks": [
+                {"name": "Filter", "every": "3 months", "start": "2026-11-01"},
+                {"name": "Passport", "due": "2030-05-01", "remind_at": "6pm"},
+            ],
+        }
+    )
+    filt, passport = cal.tasks
+    assert filt.remind_at == dt.time(8, 0)
+    assert passport.remind_at == dt.time(18, 0)
+    assert parse({"tasks": [{"name": "X", "due": "2030-05-01"}]}).tasks[0].remind_at is None
+
+
+def test_bad_remind_at_is_reported():
+    with pytest.raises(ConfigError) as err:
+        parse(
+            {
+                "calendar": {"remind_at": "lunchtime"},
+                "tasks": [{"name": "X", "due": "2030-05-01", "remind_at": "26:00"}],
+            }
+        )
+    assert len(err.value.problems) == 2
+    assert err.value.problems[0].startswith("calendar.remind_at:")
 
 
 def test_parse_valid_file():

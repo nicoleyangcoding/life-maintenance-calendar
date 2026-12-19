@@ -14,7 +14,7 @@ Small, focused releases. Ideas and votes are welcome in [issues](https://github.
 
 ## Later
 - [x] Combine several task files into one calendar (`lifecal build home.yml car.yml`)
-- [ ] Optional time of day for reminders
+- [x] Optional time of day for reminders
 - [ ] Publish to PyPI so `pipx install life-maintenance-calendar` works
 
 ## Not planned

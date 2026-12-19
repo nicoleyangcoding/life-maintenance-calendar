@@ -32,6 +32,7 @@ No `pipx`? `pip install git+https://github.com/nicoleyangcoding/life-maintenance
 calendar:
   name: Home maintenance
   remind: 1 week before          # default reminder for every task
+  remind_at: "09:00"             # optional time of day for reminders
 
 tasks:
   - name: Replace HVAC air filter
@@ -52,8 +53,11 @@ tasks:
 | `until`     | Optional last date for a repeating task.                                   |
 | `due`       | A single date, for things that happen once.                                |
 | `remind`    | `3 days before`, `2 weeks before`, `same day`, or `none`. Default: 1 week. |
+| `remind_at` | Time of day for the reminder: `"09:00"`, `"18:30"` or `6pm`. Overrides `calendar.remind_at`. |
 | `notes`     | Optional details shown in the event.                                       |
 | `last_done` | Set by `lifecal done`, and shown in the event.                             |
+
+Without `remind_at`, reminders go off at midnight, or at 9:00 for `same day`. Times are in your calendar app's time zone.
 
 Each task uses either `every` + `start`, or `due`. If something is off, `lifecal check` tells you exactly what to fix. It also warns about one-off tasks whose `due` date has already passed, so a renewal you forgot to update doesn't quietly drop off your calendar.
 

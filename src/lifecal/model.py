@@ -21,9 +21,11 @@ ALIASES = {
 }
 _AMOUNT = re.compile(r"^\s*(\d+)\s*(day|week|month|year)s?\s*(before)?\s*$", re.IGNORECASE)
 _DAYS_PER_UNIT = {"day": 1, "week": 7, "month": 30, "year": 365}
+_TIME = re.compile(r"^\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*$", re.IGNORECASE)
 
 DEFAULT_REMIND_DAYS = 7
 DEFAULT_NAME = "Life maintenance"
+TASK_FIELDS = {"name", "every", "start", "due", "until", "remind", "remind_at", "notes", "last_done"}
 
 
 class ConfigError(Exception):
@@ -52,6 +54,7 @@ class Task:
     remind_days: int | None = DEFAULT_REMIND_DAYS
     notes: str = ""
     last_done: dt.date | None = None
+    remind_at: dt.time | None = None
 
     @property
     def repeats(self) -> bool:
@@ -89,6 +92,26 @@ def parse_remind(value: Any) -> int | None:
     if not match:
         raise ValueError(f"'{value}' is not a reminder. Try '2 weeks before' or 'none'.")
     return int(match.group(1)) * _DAYS_PER_UNIT[match.group(2).lower()]
+
+
+def parse_time(value: Any) -> dt.time:
+    """Parse a time of day like '09:00', '18:30' or '9am'."""
+    # PyYAML reads an unquoted 9:00 as the base-60 number 540, which is the same count of minutes.
+    if isinstance(value, int) and not isinstance(value, bool):
+        if 0 <= value < 24 * 60:
+            return dt.time(value // 60, value % 60)
+        raise ValueError(f"'{value}' is not a time of day. Try '09:00' or '6pm'.")
+    match = _TIME.match(str(value))
+    if not match or (match.group(2) is None and match.group(3) is None):
+        raise ValueError(f"'{value}' is not a time of day. Try '09:00' or '6pm'.")
+    hour, minute, half = int(match.group(1)), int(match.group(2) or 0), (match.group(3) or "").lower()
+    if half:
+        if not 1 <= hour <= 12:
+            raise ValueError(f"'{value}' is not a time of day. Try '09:00' or '6pm'.")
+        hour = hour % 12 + (12 if half == "pm" else 0)
+    if hour > 23 or minute > 59:
+        raise ValueError(f"'{value}' is not a time of day. Try '09:00' or '6pm'.")
+    return dt.time(hour, minute)
 
 
 def parse_date(value: Any) -> dt.date:
@@ -133,6 +156,12 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
             default_remind = parse_remind(settings["remind"])
         except ValueError as exc:
             problems.append(f"calendar.remind: {exc}")
+    default_remind_at: dt.time | None = None
+    if settings.get("remind_at") is not None:
+        try:
+            default_remind_at = parse_time(settings["remind_at"])
+        except ValueError as exc:
+            problems.append(f"calendar.remind_at: {exc}")
 
     raw_tasks = data.get("tasks")
     if not isinstance(raw_tasks, list) or not raw_tasks:
@@ -155,7 +184,7 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
             warnings.append(f"{label}: another task has the same name")
         seen.add(name.lower())
 
-        unknown = set(raw) - {"name", "every", "start", "due", "until", "remind", "notes", "last_done"}
+        unknown = set(raw) - TASK_FIELDS
         if unknown:
             problems.append(f"{label}: unknown field(s) {', '.join(sorted(unknown))}")
 
@@ -166,6 +195,9 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
 
         try:
             remind = parse_remind(raw["remind"]) if "remind" in raw else default_remind
+            remind_at = default_remind_at
+            if raw.get("remind_at") is not None:
+                remind_at = parse_time(raw["remind_at"])
             notes = str(raw.get("notes") or "").strip()
             last_done = parse_date(raw["last_done"]) if raw.get("last_done") is not None else None
             if has_due:
@@ -178,7 +210,9 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
                         f"{label}: due {due.isoformat()} has already passed. "
                         "Set a new date, or remove the task if it's done."
                     )
-                tasks.append(Task(name, due, remind_days=remind, notes=notes, last_done=last_done))
+                tasks.append(
+                    Task(name, due, remind_days=remind, notes=notes, last_done=last_done, remind_at=remind_at)
+                )
                 continue
 
             if "start" not in raw:
@@ -197,7 +231,7 @@ def parse(data: Any, source: str = "life.yml", today: dt.date | None = None) -> 
                 )
             elif every.unit == "year" and (start.month, start.day) == (2, 29):
                 warnings.append(f"{label}: starts on Feb 29, so it only appears in leap years")
-            tasks.append(Task(name, start, every, until, remind, notes, last_done))
+            tasks.append(Task(name, start, every, until, remind, notes, last_done, remind_at))
         except ValueError as exc:
             problems.append(f"{label}: {exc}")
 

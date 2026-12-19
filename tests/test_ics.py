@@ -1,6 +1,6 @@
 import datetime as dt
 
-from lifecal.ics import escape, fold, render
+from lifecal.ics import escape, fold, render, trigger
 from lifecal.model import Calendar, Interval, Task
 
 
@@ -32,3 +32,20 @@ def test_render_structure_and_determinism():
     assert "TRIGGER:-P7D" in out
     assert out.count("BEGIN:VALARM") == 1
     assert "\n" not in out.replace("\r\n", "")
+
+
+def test_trigger_with_time_of_day():
+    def at(days, hour, minute=0):
+        return trigger(Task("X", dt.date(2030, 1, 1), remind_days=days, remind_at=dt.time(hour, minute)))
+
+    assert at(7, 9) == "TRIGGER:-P6DT15H"
+    assert at(1, 18, 30) == "TRIGGER:-PT5H30M"
+    assert at(0, 9) == "TRIGGER:PT9H"
+    assert at(0, 0) == "TRIGGER:PT0M"
+    assert at(2, 0) == "TRIGGER:-P2D"
+    assert at(30, 12, 45) == "TRIGGER:-P29DT11H15M"
+
+
+def test_trigger_without_time_is_unchanged():
+    assert trigger(Task("X", dt.date(2030, 1, 1), remind_days=7)) == "TRIGGER:-P7D"
+    assert trigger(Task("X", dt.date(2030, 1, 1), remind_days=0)) == "TRIGGER:PT9H"

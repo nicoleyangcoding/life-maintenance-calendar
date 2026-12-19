@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-19
+
+### Added
+- `remind_at` sets the time of day a reminder goes off, like `"09:00"` or `6pm`. Put it under `calendar:` for every task, or on a single task. Calendars without it are unchanged.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
