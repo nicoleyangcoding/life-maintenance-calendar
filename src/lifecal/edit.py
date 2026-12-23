@@ -11,6 +11,7 @@ from . import schedule
 from .model import Calendar, ConfigError, Task, parse
 
 BY_HAND = "could not update the dates safely, so nothing was changed. Edit the file by hand instead."
+NOT_ADDED = "could not add it safely, so nothing was changed. Add it to the file by hand instead."
 
 
 def find_task(cal: Calendar, wanted: str) -> int:
@@ -78,3 +79,58 @@ def mark_done(text: str, cal: Calendar, index: int, done: dt.date, upcoming: dt.
     if changed.tasks != tuple(expected):
         raise ConfigError([f"{task.name}: {BY_HAND}"])
     return text
+
+
+def scalar(value: str | dt.date) -> str:
+    """`value` written so YAML reads it back unchanged."""
+    if isinstance(value, dt.date):
+        return value.isoformat()
+    return yaml.safe_dump(value, allow_unicode=True, width=1_000_000).removesuffix("\n...\n").strip()
+
+
+def task_block(
+    fields: list[tuple[str, str | dt.date]], dash: int = 2, indent: int = 4, eol: str = "\n"
+) -> str:
+    lines = [f"{' ' * dash}- {fields[0][0]}: {scalar(fields[0][1])}"]
+    lines += [f"{' ' * indent}{key}: {scalar(value)}" for key, value in fields[1:]]
+    return eol.join(lines) + eol
+
+
+def add_task(text: str, cal: Calendar, fields: list[tuple[str, str | dt.date]]) -> tuple[str, Task]:
+    """Append a task to the `tasks:` list in `text`. `fields` are (key, value) pairs, name first."""
+    name = fields[0][1]
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    tasks = next(value for key, value in root.value if key.value == "tasks")
+    if tasks.flow_style:
+        raise ConfigError([f"{name}: {NOT_ADDED}"])
+
+    item = tasks.value[-1]
+    line_start = text.rfind("\n", 0, item.start_mark.index) + 1
+    before = text[line_start : item.start_mark.index]
+    dash = before.rfind("-")
+    if dash == -1 or before[:dash].strip():
+        raise ConfigError([f"{name}: {NOT_ADDED}"])
+    indent = dash + 2 if item.flow_style else item.start_mark.column
+    end = item.end_mark.index if item.flow_style else item.value[-1][1].end_mark.index
+
+    eol = "\r\n" if "\r\n" in text else "\n"
+    block = task_block(fields, dash, indent, eol)
+
+    if end > 0 and text[end - 1] == "\n":  # a block scalar ends after its own line break
+        text = text[:end] + block + text[end:]
+    else:
+        line_end = text.find("\n", end)
+        if line_end == -1:
+            text = text + eol + block.removesuffix(eol)
+        else:
+            text = text[: line_end + 1] + block + text[line_end + 1 :]
+
+    try:
+        changed = parse(yaml.safe_load(text))
+    except (yaml.YAMLError, ConfigError):
+        raise ConfigError([f"{name}: {NOT_ADDED}"]) from None
+    if changed.tasks[:-1] != cal.tasks or len(changed.tasks) != len(cal.tasks) + 1:
+        raise ConfigError([f"{name}: {NOT_ADDED}"])
+    if changed.tasks[-1].name != name:
+        raise ConfigError([f"{name}: {NOT_ADDED}"])
+    return text, changed.tasks[-1]

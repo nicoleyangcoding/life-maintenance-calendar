@@ -8,7 +8,7 @@ Small, focused releases. Ideas and votes are welcome in [issues](https://github.
 - [x] Template: `new-baby` (pediatric visit reminders, car seat expiry)
 
 ## 0.3
-- [ ] `lifecal add`: add a task interactively, without editing YAML
+- [x] `lifecal add`: add a task interactively, without editing YAML
 - [x] Warn about tasks whose `due` date has already passed
 - [x] Templates: `bike`, `garden`, `small-business` (license and filing renewals)
 

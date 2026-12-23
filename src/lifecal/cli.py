@@ -1,4 +1,4 @@
-"""Command-line interface: lifecal init | build | upcoming | done | check."""
+"""Command-line interface: lifecal init | build | upcoming | add | done | check."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import json
 import sys
 from importlib import resources
 from pathlib import Path
+
+import yaml
 
 from . import __version__, edit, ics, model, schedule
 
@@ -104,6 +106,130 @@ def cmd_upcoming(args: argparse.Namespace) -> int:
     return 0
 
 
+class Cancelled(Exception):
+    pass
+
+
+def ask(question: str, check, default: str = ""):
+    """Ask until `check` accepts the answer. An empty answer means `default`."""
+    while True:
+        try:
+            shown = f" [{default}]" if default else ""
+            answer = input(f"{question}{shown}: ").strip() or default
+        except EOFError:
+            print(file=sys.stderr)
+            raise Cancelled from None
+        try:
+            return check(answer)
+        except ValueError as exc:
+            print(f"  {exc}", file=sys.stderr)
+
+
+def _new_name(cal: model.Calendar | None):
+    taken = {task.name.lower() for task in cal.tasks} if cal else set()
+
+    def check(value: str) -> str:
+        if not value:
+            raise ValueError("Give the task a name.")
+        if value.lower() in taken:
+            raise ValueError(f"There is already a task called '{value}'.")
+        return value
+
+    return check
+
+
+def _interval(value: str) -> str:
+    if value:
+        model.parse_interval(value)
+    return value
+
+
+def _remind(value: str) -> str:
+    if value:
+        model.parse_remind(value)
+    return value
+
+
+def _future(value: str) -> dt.date:
+    day = model.parse_date(value)
+    if day < dt.date.today():
+        raise ValueError(f"{day.isoformat()} has already passed.")
+    return day
+
+
+def cmd_add(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    cal = model.load(path) if path.exists() else None
+    if args.every and args.due:
+        print("Give either --every (repeating) or --due (one date), not both.", file=sys.stderr)
+        return 2
+    if args.start and args.due:
+        print("--start only applies to repeating tasks. Use --every with it.", file=sys.stderr)
+        return 2
+    name = args.name.strip() if args.name is not None else None
+    every, start, due, remind, notes = args.every, args.start, args.due, args.remind, args.notes
+    checks = [(_new_name(cal), name), (_interval, every), (_remind, remind)]
+    if due:
+        checks.append((_future, due.isoformat()))
+    for check, value in checks:
+        if value is None:
+            continue
+        try:
+            check(value)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+
+    if name is not None and not every and not due:
+        print("Give --every with a repeat interval, or --due with a date.", file=sys.stderr)
+        return 2
+    if name is None:
+        try:
+            name = ask("Task name", _new_name(cal))
+            if not every and not due:
+                every = ask(
+                    'Repeats every (like "3 months" or "yearly"; empty for a one-off date)', _interval
+                )
+            if every and not start:
+                start = ask("First date", model.parse_date, dt.date.today().isoformat())
+            if not every and not due:
+                due = ask("Date (YYYY-MM-DD)", _future)
+            if remind is None:
+                remind = ask('Reminder (like "2 weeks before" or "none"; empty for the default)', _remind)
+            if notes is None:
+                notes = ask("Notes (optional)", str)
+        except Cancelled:
+            print("Nothing was added.", file=sys.stderr)
+            return 1
+
+    fields: list[tuple[str, str | dt.date]] = [("name", name)]
+    if every:
+        fields += [("every", every), ("start", start or dt.date.today())]
+    else:
+        fields.append(("due", due))
+    if remind:
+        fields.append(("remind", remind))
+    if notes:
+        fields.append(("notes", notes.strip()))
+
+    if cal is None:
+        text = "tasks:\n" + edit.task_block(fields)
+        task = model.parse(yaml.safe_load(text), source=str(path)).tasks[0]
+    else:
+        # Bytes keep the file's own line endings.
+        text, task = edit.add_task(path.read_bytes().decode("utf-8"), cal, fields)
+    path.write_bytes(text.encode("utf-8"))
+
+    when = (
+        f"every {task.every} from {task.start.isoformat()}"
+        if task.repeats
+        else f"due {task.start.isoformat()}"
+    )
+    print(f"Added '{task.name}' to {path}, {when}.")
+    print("Run lifecal build to update your calendar.")
+    return 0
+
+
 def cmd_done(args: argparse.Namespace) -> int:
     path = Path(args.file)
     cal = model.load(path)
@@ -185,6 +311,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--days", type=int, default=90, help="how far ahead to look (default: 90)")
     p.add_argument("--format", choices=("text", "json"), default="text", help="output format (default: text)")
     p.set_defaults(func=cmd_upcoming)
+
+    p = sub.add_parser("add", help="add a task by answering a few questions")
+    p.add_argument("file", nargs="?", default=DEFAULT_FILE, help=f"task file (default: {DEFAULT_FILE})")
+    p.add_argument("--name", help="task name; with it, nothing is asked")
+    p.add_argument("--every", metavar="INTERVAL", help='repeat interval, like "3 months" or yearly')
+    p.add_argument(
+        "--start", type=_date, metavar="DATE", help="first date of a repeating task (default: today)"
+    )
+    p.add_argument("--due", type=_date, metavar="DATE", help="date of a one-off task")
+    p.add_argument("--remind", help='like "2 weeks before" or none (default: the file\'s default)')
+    p.add_argument("--notes", help="details shown in the event")
+    p.set_defaults(func=cmd_add)
 
     p = sub.add_parser("done", help="record that you did a task and move its next date forward")
     p.add_argument("task", help="task name, or any part of it that matches only one task")

@@ -89,10 +89,29 @@ Templates are general starting points, not professional advice. Where your manuf
 | `lifecal build home.yml car.yml` | Combine several task files into one calendar      |
 | `lifecal upcoming [--days N]`    | List what's due in the next N days (default 90)   |
 | `lifecal upcoming --format json` | The same list as JSON, for scripts and dashboards |
+| `lifecal add [file]`             | Add a task by answering a few questions           |
 | `lifecal done "<task>" [file]`   | Record that you did a task and move its date      |
 | `lifecal check [file]`           | Validate the file and explain any problems        |
 
 Every command reads `life.yml` in the current folder unless you pass other files.
+
+## Add a task
+
+No need to open the YAML. `lifecal add` asks for the name, how often it repeats, the date, a reminder and notes:
+
+```
+$ lifecal add
+Task name: Clean gutters
+Repeats every (like "3 months" or "yearly"; empty for a one-off date): 6 months
+First date [2026-12-23]: 2027-04-01
+Reminder (like "2 weeks before" or "none"; empty for the default):
+Notes (optional): Front and back
+Added 'Clean gutters' to life.yml, every 6 months from 2027-04-01.
+```
+
+The task goes at the end of the list; the rest of the file stays as it is. If the file doesn't exist yet, it's created.
+
+To add one from a script, pass `--name` and nothing is asked: `lifecal add --name "Car registration" --due 2027-08-31`. The other flags are `--every`, `--start` (default today), `--remind` and `--notes`.
 
 ## Mark a task done
 

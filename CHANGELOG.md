@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-23
+
+### Added
+- `lifecal add` adds a task by asking for its name, repeat interval, date, reminder and notes, and checks each answer as you go. The task is appended to the file without touching its comments or layout, and the file is created if it doesn't exist. Pass `--name` (with `--every` or `--due`) to add one without any questions.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added
